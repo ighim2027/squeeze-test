@@ -1,0 +1,5 @@
+method,pressure_MAE_mmHg,stiffness_MAE_kPa
+Force alone,2.97,0.53
+Impedance alone,1.73,1.03
+Split,1.73,0.53
+Joint fit,1.66,0.54

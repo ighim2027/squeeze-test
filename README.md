@@ -1,8 +1,36 @@
-# The Squeeze Test: model, simulated experiment and CAD
+# The Squeeze Test
 
 One probe, two readings at the same spot. A tip presses a gel while a load cell reads force and four electrodes read impedance. The aim is to estimate the gel's stiffness and the water pressure inside it.
 
-**Nothing here has been built or tested on a real gel. Every number comes from simulation.**
+**All reported results are simulations. The probe has yet to be built and tested on real gels.**
+
+[Original model and CAD](https://github.com/TSFIRE99-bot/squeeze-test/tree/be8c052c5486a11af5e6b0246520baeffda4f721) · [Analysis and figures](proposal-results/)
+
+## Proposal results
+
+For each simulated run, we compared the joint fit with whichever single sensor had lower combined error. The table reports the median of those percentage reductions.
+
+| Design | Median reduction | Runs reaching the 25% goal |
+|---|---:|---:|
+| Full pressure range | 37.4% | 1,741 / 2,000 (87.05%) |
+| Same pressures for every gel | 26.5% | 1,155 / 2,000 (57.75%) |
+
+[Reproduce the results](proposal-results/) · [Table 1](proposal-results/Table1.csv) · [Figure 4 data](proposal-results/Figure4.csv) · [Trial records](proposal-results/trials.csv) · [Probe and mold](proposal-results/Probe_Assembly.pdf)
+
+The shared-pressure test also narrows the range of gel stiffness. Against a method that uses impedance for pressure and force for stiffness, fitting the two readings jointly improved the median score by just 2.0% on that grid.
+
+![Reduction in combined error in the two main designs and four stress tests](proposal-results/Error_Reduction.png)
+
+## Verify the reported results
+
+From the repository root, run the following with Python 3.12. Verification uses the saved trials and model states and requires only NumPy.
+
+```sh
+python -m pip install numpy==2.3.5
+python proposal-results/verify.py
+```
+
+See the [full instructions](proposal-results/#how-to-check-the-results) to regenerate the simulation trials and figures. Run the original model scripts listed below from the `model` folder.
 
 ## What's inside
 
