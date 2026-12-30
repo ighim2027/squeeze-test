@@ -11,7 +11,7 @@ import matplotlib as mpl
 mpl.use("Agg")
 from matplotlib import font_manager as fm
 from matplotlib import pyplot as plt
-from matplotlib.patches import Circle, Polygon, Rectangle, FancyArrowPatch
+from matplotlib.patches import Circle, Ellipse, Polygon, Rectangle, FancyArrowPatch
 from matplotlib.ticker import FormatStrFormatter
 
 # Data supplied by the authors. Each tuple is (pressure in mmHg, force in N,
@@ -70,23 +70,24 @@ def curves(out):
                           label=f'{stiff} kPa')
             assert list(zip(line.get_xdata(),line.get_ydata()))==list(zip(pressure,response))
         ax.set_xlim(-.48,15.45)
-        ax.set_xticks([0,2.5,5,7.5,10,12.5,15])
+        ax.set_xticks([0,5,10,15])
         ax.xaxis.set_major_formatter(FormatStrFormatter('%g'))
         ax.tick_params(width=.8,length=3,direction='out',pad=3)
         ax.set_xlabel('Channel pressure (mmHg)',labelpad=5)
         ax.set_ylabel(('Force (N)','Impedance drop (%)')[k],labelpad=5)
         if k==0:
-            ax.set_ylim(.125,.425)
-            ax.set_yticks([.15,.20,.25,.30,.35,.40])
-            ax.yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
-        else:
-            ax.set_ylim(1,4.5)
-            ax.set_yticks([1,1.5,2,2.5,3,3.5,4,4.5])
+            ax.set_ylim(0,.45)
+            ax.set_yticks([0,.1,.2,.3,.4])
             ax.yaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+        else:
+            ax.set_ylim(0,5)
+            ax.set_yticks([0,1,2,3,4,5])
+            ax.yaxis.set_major_formatter(FormatStrFormatter('%d'))
         fig.text([.018,.520][k],.857,'AB'[k],weight='bold',fontsize=8,
                  ha='left',va='center')
     handles,labels=axes[0].get_legend_handles_labels()
     fig.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,.985),
+               title='Gel stiffness',title_fontsize=8,borderpad=.12,labelspacing=.35,
                ncol=5,frameon=False,borderaxespad=0,handlelength=2.1,
                columnspacing=1.9,handletextpad=.55)
     export(fig,out,'Pressure_Response')
@@ -105,13 +106,14 @@ def section(out):
     black='#000000'
     gel='#F4E8D6'
     fluid='#A9D8ED'
+    connection='#237DA7'
     def txt(x,y,text,**kw):
         return ax.text(x,y,text,ha=kw.pop('ha','center'),va='center',
                        fontsize=8,color=black,zorder=9,**kw)
     def seg(x,y,X,Y,lw=.5,c=black,z=4,**kw):
         return ax.plot([x,X],[y,Y],linewidth=lw,color=c,zorder=z,**kw)[0]
-    def dim(start,end):
-        ax.add_patch(FancyArrowPatch(start,end,arrowstyle='<|-|>',lw=.52,
+    def dim(start,end,style='<|-|>'):
+        ax.add_patch(FancyArrowPatch(start,end,arrowstyle=style,lw=.52,
                      mutation_scale=6.5,color=black,shrinkA=0,shrinkB=0,zorder=6))
     def rect(x,y,w,h,fc='white',lw=.65,z=2):
         shape=Rectangle((x,y),w,h,facecolor=fc,edgecolor=black,linewidth=lw,zorder=z)
@@ -130,17 +132,25 @@ def section(out):
     # Draw the tip with the lower face at depth zero.
     tip=rect(-5,-9,10,9)
     txt(0,-4.6,'Flat tip')
+    # Width is measured across the tip. The load cell is schematic.
+    rect(-5,-12.7,10,3.7)
+    txt(0,-10.85,'Load cell')
     for x in (-5,5):
-        seg(x,-9.5,x,-13.8,lw=.38)
-    dim((-5,-12.7),(5,-12.7))
-    txt(0,-15.3,'10 mm')
+        seg(x,-13.05,x,-15.5,lw=.38)
+    dim((-5,-14.85),(5,-14.85))
+    txt(0,-17,'10 mm')
+    dim((8,-12.7),(8,-2.35),'-|>')
+    txt(9.25,-10.85,'2.5 mm press',ha='left')
+    # Enlarge the contact symbols vertically. Each touches the surface and
+    # retains its specified x coordinate without extending into the tip.
     for x in (-5.5,5.5):
-        ax.add_patch(Circle((x,0),.36,edgecolor=black,facecolor=black,lw=.4,zorder=8))
-    txt(-19,-10.5,'Electrode contacts')
-    txt(-19,-7.8,'x = ±5.5 mm')
-    seg(-12.2,-6.4,-5.5,0)
-    txt(19,-9.15,'Latex layer')
-    seg(21,-7.7,25,-.42)
+        ax.add_patch(Ellipse((x,-.69),.55,1.38,edgecolor='none',
+                            facecolor=black,zorder=8))
+    txt(-21,-11.2,'Four contacts (two shown),')
+    txt(-21,-8.5,'x = ±5.5 mm')
+    seg(-14.7,-7.55,-5.5,-.84)
+    txt(23,-6.8,'Latex layer')
+    seg(23,-5.45,25,-.42)
     # Dimension extension lines terminate at the geometry they measure.
     for x in (-30,30):
         seg(x,36.1,x,40.2,.38)
@@ -154,19 +164,25 @@ def section(out):
     dim((-19.3,0),(-19.3,6.5))
     seg(-20.1,6.5,-16.0,6.5,.4,ls=(0,(2.7,2)))
     txt(-24.25,3.25,'6.5 mm')
-    dim((19.3,0),(19.3,14))
-    txt(24.25,7,'14 mm')
-    txt(0,21.6,'Six channels, Ø4 mm')
-    seg(5.9,19.85,4.65,15.89)
+    # The lower row dimension is centered in the gap between the bores.
+    # Interrupt the stem around the text and stop the guide at the near rim.
+    dim((0,5.35),(0,0),'-|>')
+    dim((0,8.65),(0,14),'-|>')
+    txt(0,7,'14 mm')
+    seg(0,14,2,14,.4,ls=(0,(2.2,1.45)))
+    txt(-22.1,14.6,'Six channels,')
+    txt(-22.1,17.15,'Ø4 mm')
+    seg(-18.8,13.15,-15.18,8.115)
     txt(-20,25,'Gel')
-    # Plumbing is shown in projection. The dashed path denotes the connection
-    # outside the cut plane. Its length, height and bore are schematic.
+    txt(0,31.1,'Channels run into the page; connections shown schematically.')
+    # Branch lines denote connections outside the drawing plane, independent
+    # of both the dimension guides and the unspecified tube length and bore.
     xb=49
     half=.58
     # The open neck, water level, outlet and tube share a continuous outline.
     waterline=-8.3
     bottom=-1.6
-    tube_y=14
+    tube_y=20
     wall=[(xb-3,-15),(xb-3,-12.4),(xb-7,-9.7),
           (xb-7,bottom),(xb-half,bottom),(xb-half,tube_y-half),
           (30.42,tube_y-half)]
@@ -178,12 +194,26 @@ def section(out):
     for edge in (wall,other):
         ax.plot(*zip(*edge),lw=.58,color=black,zorder=4)
     seg(xb-7,waterline,xb+7,waterline,.48)
-    seg(6,tube_y,30.42,tube_y,.45,ls=(0,(3.5,2.2)),z=4)
+    # One distinct blue path per channel. All run under the label layer.
+    bends={-14:26.65,-7:23.5,-4:21.1,4:18.6,7:16.95,14:15.95}
+    # Keep the six paths separate even at the outlet. They are ordered
+    # left to right, from the bottom to the top of the tube opening.
+    for i,(x,depth) in enumerate(sorted(centers)):
+        start_y=tube_y+half*(5-2*i)/6
+        ax.plot([30.42,x,x],[start_y,bends[x],depth+2],
+                color=connection,lw=.50,zorder=3.5)
+    # Reference the center of the 14 mm row, not the tube junction.
+    hx=34
+    seg(hx-.7,waterline,xb-7.45,waterline,.4)
+    seg(30.95,14,hx+.7,14,.4)
+    dim((hx,14),(hx,waterline))
+    txt(37,2.85,'Height sets pressure',rotation=90)
+    txt(39.4,2.85,'(not to scale)',rotation=90)
     txt(xb,-4.95,'Water')
     txt(56,7,'Tube')
-    seg(53.6,7,xb+half,5.5)
-    txt(xb,20.3,'Tube and bottle')
-    txt(xb,22.95,'not to scale')
+    seg(53.3,7,xb+half,5.5)
+    txt(xb,23.15,'Tube and bottle')
+    txt(xb,25.8,'not to scale')
     bar=seg(xb-5,32,xb+5,32,lw=1.6)
     txt(xb,29.6,'10 mm')
     fig.canvas.draw()
